@@ -1,0 +1,36 @@
+# local config / secrets
+config/capsule.env
+.env
+.env.*
+!.env.example
+.capsule.env
+
+# runtime outputs
+artifacts/**
+!artifacts/.keep
+audit/**
+!audit/.keep
+logs/**
+!logs/.keep
+run/**
+!run/.keep
+state/**
+!state/.keep
+ingest/processed/**
+!ingest/processed/.keep
+
+# synced dependency (fetch with bin/openclaw_sync.sh)
+vendor/openclaw/
+
+# python cache
+**/__pycache__/
+*.pyc
+*.pyo
+
+# nix/direnv
+.direnv/
+result
+
+# editor / os
+.DS_Store
+.idea/

@@ -1,0 +1,57 @@
+name: sns-healthcheck
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+jobs:
+  healthcheck:
+    runs-on: self-hosted
+    env:
+      CAPSULE_DIR: ${{ vars.CAPSULE_DIR }}
+      MAX_TICK_AGE_MIN: "30"
+      MAX_CRAWL_AGE_MIN: "180"
+      MAX_NICHE_AGE_MIN: "180"
+      MAX_SHORT_VIDEO_AGE_MIN: "240"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve capsule dir
+        run: |
+          if [ -z "${CAPSULE_DIR}" ]; then
+            echo "CAPSULE_DIR=${GITHUB_WORKSPACE}" >> "${GITHUB_ENV}"
+          fi
+          echo "Using CAPSULE_DIR=${CAPSULE_DIR:-${GITHUB_WORKSPACE}}"
+
+      - name: Run sns healthcheck
+        run: bash bin/sns_healthcheck.sh
+
+      - name: Upload health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sns-health-report-${{ github.run_id }}
+          path: |
+            ${{ env.CAPSULE_DIR }}/artifacts/health/sns_healthcheck_*.md
+          if-no-files-found: ignore
+
+      - name: Send email on failure
+        if: failure()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_SERVER }}
+          server_port: ${{ secrets.SMTP_PORT }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "[sns-healthcheck] FAILED: ${{ github.repository }} #${{ github.run_number }}"
+          to: ${{ secrets.ALERT_EMAIL_TO }}
+          from: ${{ secrets.ALERT_EMAIL_FROM }}
+          secure: true
+          body: |
+            SNS healthcheck failed.
+            Repository: ${{ github.repository }}
+            Workflow: ${{ github.workflow }}
+            Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Host CAPSULE_DIR: ${{ env.CAPSULE_DIR }}
